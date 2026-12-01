@@ -211,4 +211,32 @@ def build_ui():
     stores_box.pack(fill="x", padx=pad_x, pady=pad_y)
 
     status_box = scrolledtext.ScrolledText(root, height=6, font=("Arial", 9), state="disabled")
-    status_box.pack(fill="both", expand=True, padx=pad
+    status_box.pack(fill="both", expand=True, padx=pad_x, pady=pad_y)
+
+    def set_status(text):
+        status_box.config(state="normal")
+        status_box.delete("1.0", "end")
+        status_box.insert("1.0", text)
+        status_box.config(state="disabled")
+
+    tk.Button(
+        root,
+        text="بدء الاستخراج والتجميع في ملف إكسيل واحد",
+        font=("Arial", 11, "bold"),
+        bg="#1F2937",
+        fg="white",
+        height=2,
+        command=lambda: run_extraction(
+            folder_var.get().strip(),
+            items_box.get("1.0", "end"),
+            stores_box.get("1.0", "end"),
+            match_mode_var.get(),
+            set_status,
+        ),
+    ).pack(fill="x", padx=pad_x, pady=(6, 12))
+
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    build_ui()
