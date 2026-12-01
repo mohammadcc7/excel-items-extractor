@@ -150,4 +150,64 @@ def run_extraction(
                     out_row = {"اسم المحل": store_name, "اسم الملف": os.path.splitext(fname)[0]}
                     for col_name, val in row.items():
                         out_row[str(col_name)] = "" if pd.isna(val) else val
-                    collected_rows.append
+                    collected_rows.append(out_row)
+
+            if file_has_match:
+                matched_files_count += 1
+
+        except Exception as exc:
+            status_callback(f"تعذر قراءة الملف {fname}: {exc}")
+
+    if not collected_rows:
+        messagebox.showinfo("النتيجة", "لم يتم العثور على أي صفوف مطابقة للأصناف المدخلة.")
+        return
+
+    save_path = filedialog.asksaveasfilename(
+        title="حفظ ملف النتائج المجمعة",
+        defaultextension=".xlsx",
+        initialfile="الأصناف_المجمعة.xlsx",
+        filetypes=[("Excel Workbook", "*.xlsx")],
+    )
+    if not save_path:
+        return
+
+    result_df = pd.DataFrame(collected_rows)
+    result_df.to_excel(save_path, index=False)
+    style_output_excel(save_path)
+
+    msg = (
+        f"تم الانتهاء بنجاح!\n"
+        f"• عدد الصفوف المستخرجة: {len(collected_rows)}\n"
+        f"• عدد الملفات التي ظهرت فيها نتائج: {matched_files_count} من أصل {len(excel_files)}\n"
+        f"• تم الحفظ في: {save_path}"
+    )
+    status_callback(msg)
+    messagebox.showinfo("تم بنجاح", msg)
+
+
+def build_ui() -> None:
+    root = tk.Tk()
+    root.title("مستخرج الأصناف من ملفات الإكسيل")
+    root.geometry("680x640")
+    root.minsize(600, 560)
+
+    folder_var = tk.StringVar()
+    match_mode_var = tk.StringVar(value="contains")
+
+    pad_x = 14
+    pad_y = 6
+
+    tk.Label(root, text="1. مجلد ملفات الإكسيل:", font=("Arial", 10, "bold"), anchor="e").pack(
+        fill="x", padx=pad_x, pady=(10, 2)
+    )
+    folder_frame = tk.Frame(root)
+    folder_frame.pack(fill="x", padx=pad_x, pady=pad_y)
+
+    tk.Button(
+        folder_frame,
+        text="استعراض المجلد",
+        command=lambda: folder_var.set(filedialog.askdirectory(title="اختر مجلد ملفات الإكسيل") or folder_var.get()),
+        width=14,
+    ).pack(side="left")
+
+    tk.Entry(folder_frame,
