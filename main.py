@@ -8,8 +8,7 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
 
-def normalize_ar(text: str) -> str:
-    """توحيد الحروف العربية وتنظيف المسافات للمقارنة الدقيقة."""
+def normalize_ar(text):
     if text is None:
         return ""
     s = str(text).strip()
@@ -20,28 +19,23 @@ def normalize_ar(text: str) -> str:
     return s.lower()
 
 
-def extract_store_name(filename: str, allowed_stores: list[str]) -> str:
-    """استخراج اسم المحل المطلوب من اسم الملف."""
+def extract_store_name(filename, allowed_stores):
     base_name = os.path.splitext(filename)[0]
     norm_file = normalize_ar(base_name)
-
     for store in allowed_stores:
         norm_store = normalize_ar(store)
         if norm_store and norm_store in norm_file:
             return store.strip()
-
     cleaned = re.sub(r"[_-]+", " ", base_name).strip()
     return cleaned if cleaned else base_name
 
 
-def parse_lines(raw_text: str) -> list[str]:
-    """تحويل النص متعدد الأسطر أو المفصول بفاصلة إلى قائمة نظيفة."""
+def parse_lines(raw_text):
     parts = re.split(r"[\r\n,،]+", raw_text)
     return [p.strip() for p in parts if p.strip()]
 
 
-def style_output_excel(output_path: str) -> None:
-    """تنسيق ورقة الإكسيل النهائية (اتجاه RTL، خطوط واضحة، حدود، وعرض أعمدة)."""
+def style_output_excel(output_path):
     wb = load_workbook(output_path)
     ws = wb.active
     ws.title = "النتائج المجمعة"
@@ -50,7 +44,6 @@ def style_output_excel(output_path: str) -> None:
     header_font = Font(name="Calibri", size=12, bold=True, color="FFFFFF")
     header_fill = PatternFill(start_color="1F2937", end_color="1F2937", fill_type="solid")
     body_font = Font(name="Calibri", size=11, bold=False, color="000000")
-
     thin_side = Side(border_style="thin", color="CBD5E1")
     border = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
 
@@ -86,13 +79,7 @@ def style_output_excel(output_path: str) -> None:
     wb.save(output_path)
 
 
-def run_extraction(
-    folder_path: str,
-    items_raw: str,
-    stores_raw: str,
-    match_mode: str,
-    status_callback,
-) -> None:
+def run_extraction(folder_path, items_raw, stores_raw, match_mode, status_callback):
     if not folder_path or not os.path.isdir(folder_path):
         messagebox.showerror("خطأ", "يرجى اختيار مجلد صحيح يحتوي على ملفات الإكسيل.")
         return
@@ -185,7 +172,7 @@ def run_extraction(
     messagebox.showinfo("تم بنجاح", msg)
 
 
-def build_ui() -> None:
+def build_ui():
     root = tk.Tk()
     root.title("مستخرج الأصناف من ملفات الإكسيل")
     root.geometry("680x640")
@@ -197,17 +184,31 @@ def build_ui() -> None:
     pad_x = 14
     pad_y = 6
 
-    tk.Label(root, text="1. مجلد ملفات الإكسيل:", font=("Arial", 10, "bold"), anchor="e").pack(
-        fill="x", padx=pad_x, pady=(10, 2)
-    )
+    tk.Label(root, text="1. مجلد ملفات الإكسيل:", font=("Arial", 10, "bold"), anchor="e").pack(fill="x", padx=pad_x, pady=(10, 2))
     folder_frame = tk.Frame(root)
     folder_frame.pack(fill="x", padx=pad_x, pady=pad_y)
 
-    tk.Button(
-        folder_frame,
-        text="استعراض المجلد",
-        command=lambda: folder_var.set(filedialog.askdirectory(title="اختر مجلد ملفات الإكسيل") or folder_var.get()),
-        width=14,
-    ).pack(side="left")
+    tk.Button(folder_frame, text="استعراض المجلد", command=lambda: folder_var.set(filedialog.askdirectory(title="اختر مجلد ملفات الإكسيل") or folder_var.get()), width=14).pack(side="left")
+    tk.Entry(folder_frame, textvariable=folder_var, font=("Arial", 10), justify="right").pack(side="right", fill="x", expand=True, padx=(8, 0))
 
-    tk.Entry(folder_frame,
+    top_items_frame = tk.Frame(root)
+    top_items_frame.pack(fill="x", padx=pad_x, pady=(8, 2))
+
+    tk.Label(top_items_frame, text="2. الأصناف المطلوب استخراجها (صنف في كل سطر):", font=("Arial", 10, "bold")).pack(side="right")
+
+    mode_frame = tk.Frame(top_items_frame)
+    mode_frame.pack(side="left")
+    tk.Radiobutton(mode_frame, text="يحتوي على النص", variable=match_mode_var, value="contains").pack(side="right")
+    tk.Radiobutton(mode_frame, text="مطابقة تامة", variable=match_mode_var, value="exact").pack(side="right")
+
+    items_box = scrolledtext.ScrolledText(root, height=6, font=("Arial", 10))
+    items_box.pack(fill="x", padx=pad_x, pady=pad_y)
+    items_box.insert("1.0", "فستق")
+
+    tk.Label(root, text="3. أسماء المحلات المراد التقاطها من اسم الملف (اختياري - اسم في كل سطر):", font=("Arial", 10, "bold"), anchor="e").pack(fill="x", padx=pad_x, pady=(8, 2))
+
+    stores_box = scrolledtext.ScrolledText(root, height=5, font=("Arial", 10))
+    stores_box.pack(fill="x", padx=pad_x, pady=pad_y)
+
+    status_box = scrolledtext.ScrolledText(root, height=6, font=("Arial", 9), state="disabled")
+    status_box.pack(fill="both", expand=True, padx=pad
